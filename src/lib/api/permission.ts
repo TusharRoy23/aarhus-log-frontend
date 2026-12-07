@@ -19,8 +19,17 @@ export const Resources = {
     DESIGNATION: 'designation',
     ORGANIZATION: 'organization',
     SCHEDULE: 'schedule',
+    BULK_SCHEDULE: 'bulkschedule',
     WORKLOCATION: 'worklocation',
     APPLICATION: 'application',
+    WAGE: 'wage',
+    FESTIVAL_WAGE: 'festivalwage',
+    NIGHTSHIFT_WAGE: 'nightshiftwage',
+    WEEKEND_WAGE: 'weekendwage',
+    ABSENCE_TYPE: 'absencetype',
+    ABSENCE_APPLICATION: 'absenceapplication',
+    PERMISSION_LABEL: 'permissionlabel',
+    PERMISSION_SUB_LABEL: 'permissionsublabel',
 } as const;
 
 export type Resource = (typeof Resources)[keyof typeof Resources];
@@ -46,31 +55,32 @@ export const permissionApi = {
 };
 
 // "What can this designation do" — distinct from `individualPermissions` above
-// ("what can I, the logged-in employee, do"). Same underlying add/update/
-// delete/view actions, but returned per-model as a flat list of {name, code,
-// is_selected} rather than the nested Record shape, since this is meant to be
-// rendered as an editable checkbox matrix.
-export type PermissionAction = {
-    name: string;
-    code: string;
-    is_selected: boolean;
-};
-
-export type PermissionModel = {
-    model: string;
-    actions: PermissionAction[];
-};
-
+// ("what can I, the logged-in employee, do"). Returned as a flat list of
+// {code, name, sub_labels} per resource, each sub_label a single toggleable
+// permission ({code, text, is_selected}), since this is meant to be rendered
+// as an editable checkbox matrix.
 // Shared shape for both the designation- and employee-level permission
 // matrices below — confirmed identical payload/response on both endpoints,
 // they only differ in URL (which resource's permissions are being read/set).
 export type PermissionMatrixResponse = {
-    results: PermissionModel[];
+    results: PermissionLabel[];
     count: number;
 };
 
-export type UpdatePermissionMatrixPayload = {
-    permissions: string[];
+export type PermissionSubLabel = {
+    code: string;
+    text?: string;
+    is_selected: boolean;
+}
+
+export type PermissionLabel = {
+    code: string;
+    name?: string;
+    sub_labels: PermissionSubLabel[];
+}
+
+export type PermissionMatrixPayload = {
+    permissions: PermissionLabel[];
 };
 
 const designationPermissionsPath = (uuid: string) => `/employee/designations/${uuid}/permissions/`;
@@ -80,10 +90,7 @@ export const designationPermissionApi = {
         const response = await baseApi.get<PermissionMatrixResponse>(apiPath(designationPermissionsPath(uuid)));
         return response.data;
     },
-    // Response is just a plain confirmation string ("Successfully updated"),
-    // not the updated record — callers need to reconstruct the new state
-    // from what they know they just sent rather than from this response.
-    update: async (uuid: string, payload: UpdatePermissionMatrixPayload): Promise<string> => {
+    update: async (uuid: string, payload: PermissionMatrixPayload): Promise<string> => {
         const response = await baseApi.put<string>(apiPath(designationPermissionsPath(uuid)), payload);
         return response.data;
     },
@@ -96,8 +103,7 @@ export const employeePermissionApi = {
         const response = await baseApi.get<PermissionMatrixResponse>(apiPath(employeePermissionsPath(uuid)));
         return response.data;
     },
-    // Same "response is just a confirmation string" note as designationPermissionApi.update.
-    update: async (uuid: string, payload: UpdatePermissionMatrixPayload): Promise<string> => {
+    update: async (uuid: string, payload: PermissionMatrixPayload): Promise<string> => {
         const response = await baseApi.put<string>(apiPath(employeePermissionsPath(uuid)), payload);
         return response.data;
     },

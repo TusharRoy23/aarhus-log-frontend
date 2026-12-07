@@ -6,7 +6,7 @@ import { Typography } from '../../theme/typography';
 import { Spacing } from '../../theme/spacing';
 import { BulkScheduleStatus, scheduleApi } from '../../lib/api/schedule';
 import { getApiErrorMessage } from '../../lib/api/base_api';
-import { BulkScheduleListSection } from './BulkScheduleListSection';
+import { BulkScheduleListSection } from './bulk_schedule/BulkScheduleListSection';
 
 // The "Schedules" tab's content on Home — a view of every published bulk
 // schedule (weekly roster), reusing the same list UI as Manage Schedules'

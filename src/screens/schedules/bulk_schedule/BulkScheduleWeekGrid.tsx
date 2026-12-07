@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { ActionMenu, Avatar, Button, Checkbox, DateTimeField, SelectField, TextField } from '../../components/ui';
-import { Colors } from '../../theme/colors';
-import { Typography } from '../../theme/typography';
-import { Spacing } from '../../theme/spacing';
-import { Radius } from '../../theme/radius';
-import { workLocationApi } from '../../lib/api/work-location';
-import { designationApi } from '../../lib/api/designation';
-import type { DailyCost, WorkWeek } from '../../lib/api/schedule';
-import { formatWeekLabel, parseDateOnly } from './schedule-format';
+import { ActionMenu, Avatar, Button, Checkbox, DateTimeField, SelectField, TextField } from '../../../components/ui';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { Radius } from '../../../theme/radius';
+import { workLocationApi } from '../../../lib/api/work-location';
+import { designationApi } from '../../../lib/api/designation';
+import type { DailyCost, WorkWeek } from '../../../lib/api/schedule';
+import { formatWeekLabel, parseDateOnly } from '../schedule-format';
 
 const DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -471,120 +471,120 @@ export function BulkScheduleWeekGrid({
               const draftRoleLabel = roleByUuid.get(draftRoleUuid)?.name;
 
               return (
-              <>
-                <Text style={styles.sheetTitle}>
-                  {isEditorDayPast ? 'Shift Details' : editorTarget.mode === 'edit' ? 'Edit Shift' : 'Add Shift'}
-                </Text>
-                <Text style={styles.sheetSubtitle}>
-                  {DAY_LABELS[editorDayIndex]} {formatDayDate(editorDate)}
-                </Text>
+                <>
+                  <Text style={styles.sheetTitle}>
+                    {isEditorDayPast ? 'Shift Details' : editorTarget.mode === 'edit' ? 'Edit Shift' : 'Add Shift'}
+                  </Text>
+                  <Text style={styles.sheetSubtitle}>
+                    {DAY_LABELS[editorDayIndex]} {formatDayDate(editorDate)}
+                  </Text>
 
-                {isEditorDayPast ? (
-                  <View style={styles.detailList}>
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>Employee</Text>
-                      <Text style={styles.detailValue}>{draftEmployeeUuid ? draftEmployee?.name ?? 'Unknown employee' : 'Open Shift'}</Text>
-                    </View>
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>Time</Text>
-                      <Text style={styles.detailValue}>{draftStart} – {draftEnd}</Text>
-                    </View>
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>Break</Text>
-                      <Text style={styles.detailValue}>{draftBreakMinutes ? `${draftBreakMinutes} min` : 'None'}</Text>
-                    </View>
-                    {draftWorkLocationLabel ? (
+                  {isEditorDayPast ? (
+                    <View style={styles.detailList}>
                       <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Work Location</Text>
-                        <Text style={styles.detailValue}>{draftWorkLocationLabel}</Text>
+                        <Text style={styles.detailLabel}>Employee</Text>
+                        <Text style={styles.detailValue}>{draftEmployeeUuid ? draftEmployee?.name ?? 'Unknown employee' : 'Open Shift'}</Text>
                       </View>
-                    ) : null}
-                    {draftRoleLabel ? (
                       <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Role</Text>
-                        <Text style={styles.detailValue}>{draftRoleLabel}</Text>
+                        <Text style={styles.detailLabel}>Time</Text>
+                        <Text style={styles.detailValue}>{draftStart} – {draftEnd}</Text>
                       </View>
-                    ) : null}
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>Scannable QR Code</Text>
-                      <Text style={styles.detailValue}>{draftIsScannable ? 'Yes' : 'No'}</Text>
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Break</Text>
+                        <Text style={styles.detailValue}>{draftBreakMinutes ? `${draftBreakMinutes} min` : 'None'}</Text>
+                      </View>
+                      {draftWorkLocationLabel ? (
+                        <View style={styles.detailRow}>
+                          <Text style={styles.detailLabel}>Work Location</Text>
+                          <Text style={styles.detailValue}>{draftWorkLocationLabel}</Text>
+                        </View>
+                      ) : null}
+                      {draftRoleLabel ? (
+                        <View style={styles.detailRow}>
+                          <Text style={styles.detailLabel}>Role</Text>
+                          <Text style={styles.detailValue}>{draftRoleLabel}</Text>
+                        </View>
+                      ) : null}
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Scannable QR Code</Text>
+                        <Text style={styles.detailValue}>{draftIsScannable ? 'Yes' : 'No'}</Text>
+                      </View>
                     </View>
-                  </View>
-                ) : (
-                <View style={styles.sheetFields}>
-                  <SelectField
-                    label="Employee"
-                    placeholder="Select employee"
-                    value={draftEmployeeUuid}
-                    options={[
-                      // Leaving this shift unassigned (the default) is a
-                      // real, deliberate choice, not a gap — the backend
-                      // treats a shift with no employee_uuid as an open
-                      // shift any employee can later pick up.
-                      { label: 'Open Shift (Unassigned)', value: '' },
-                      ...employees.map((employee) => ({ label: employee.name, value: employee.uuid })),
-                    ]}
-                    onChange={setDraftEmployeeUuid}
-                    icon={<MaterialIcons name="person" size={20} color={Colors.outline} />}
-                  />
-                  {/* Not required — left unselected means no role is set for
+                  ) : (
+                    <View style={styles.sheetFields}>
+                      <SelectField
+                        label="Employee"
+                        placeholder="Select employee"
+                        value={draftEmployeeUuid}
+                        options={[
+                          // Leaving this shift unassigned (the default) is a
+                          // real, deliberate choice, not a gap — the backend
+                          // treats a shift with no employee_uuid as an open
+                          // shift any employee can later pick up.
+                          { label: 'Open Shift (Unassigned)', value: '' },
+                          ...employees.map((employee) => ({ label: employee.name, value: employee.uuid })),
+                        ]}
+                        onChange={setDraftEmployeeUuid}
+                        icon={<MaterialIcons name="person" size={20} color={Colors.outline} />}
+                      />
+                      {/* Not required — left unselected means no role is set for
                       this shift (null on the backend), same "omit when
                       unselected" convention as Work Location below. */}
-                  <SelectField
-                    label="Role (Optional)"
-                    placeholder="Select role"
-                    value={draftRoleUuid}
-                    options={roleOptions}
-                    onChange={setDraftRoleUuid}
-                    icon={<MaterialIcons name="badge" size={20} color={Colors.outline} />}
-                  />
-                  <DateTimeField label="Start" mode="time" value={draftStart} onChange={setDraftStart} />
-                  <DateTimeField label="End" mode="time" value={draftEnd} onChange={setDraftEnd} />
-                  <TextField
-                    label="Break Time"
-                    placeholder="e.g. 30"
-                    value={draftBreakMinutes}
-                    onChangeText={(value) => setDraftBreakMinutes(value.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    icon={<MaterialIcons name="free-breakfast" size={20} color={Colors.outline} />}
-                    rightElement={<Text style={styles.unitLabel}>min</Text>}
-                  />
-                  {/* Same "only show if there's at least one active location"
+                      <SelectField
+                        label="Role (Optional)"
+                        placeholder="Select role"
+                        value={draftRoleUuid}
+                        options={roleOptions}
+                        onChange={setDraftRoleUuid}
+                        icon={<MaterialIcons name="badge" size={20} color={Colors.outline} />}
+                      />
+                      <DateTimeField label="Start" mode="time" value={draftStart} onChange={setDraftStart} />
+                      <DateTimeField label="End" mode="time" value={draftEnd} onChange={setDraftEnd} />
+                      <TextField
+                        label="Break Time"
+                        placeholder="e.g. 30"
+                        value={draftBreakMinutes}
+                        onChangeText={(value) => setDraftBreakMinutes(value.replace(/[^0-9]/g, ''))}
+                        keyboardType="number-pad"
+                        icon={<MaterialIcons name="free-breakfast" size={20} color={Colors.outline} />}
+                        rightElement={<Text style={styles.unitLabel}>min</Text>}
+                      />
+                      {/* Same "only show if there's at least one active location"
                       convention CreateShiftForm already uses — omitted from
                       the payload entirely when left unselected. */}
-                  {workLocationOptions.length > 0 ? (
-                    <SelectField
-                      label="Work Location"
-                      placeholder="Select Location"
-                      value={draftWorkLocationUuid}
-                      options={workLocationOptions}
-                      onChange={setDraftWorkLocationUuid}
-                      icon={<MaterialIcons name="location-on" size={20} color={Colors.outline} />}
-                    />
-                  ) : null}
-                  <View style={styles.scannableRow}>
-                    <Checkbox checked={draftIsScannable} onChange={setDraftIsScannable} />
-                    <Text style={styles.scannableLabel}>Scannable QR Code</Text>
-                  </View>
-                </View>
-                )}
-
-                {!isEditorDayPast && entryError ? <Text style={styles.errorText}>{entryError}</Text> : null}
-
-                <View style={styles.sheetFooter}>
-                  {isEditorDayPast ? (
-                    <Button label="Close" variant="secondary" onPress={closeEditor} style={styles.sheetButton} />
-                  ) : (
-                    <>
-                      {editorTarget.mode === 'edit' ? (
-                        <Button label="Del" variant="destructive" onPress={handleRemoveEntry} style={styles.sheetButton} />
+                      {workLocationOptions.length > 0 ? (
+                        <SelectField
+                          label="Work Location"
+                          placeholder="Select Location"
+                          value={draftWorkLocationUuid}
+                          options={workLocationOptions}
+                          onChange={setDraftWorkLocationUuid}
+                          icon={<MaterialIcons name="location-on" size={20} color={Colors.outline} />}
+                        />
                       ) : null}
-                      <Button label="Close" variant="secondary" onPress={closeEditor} style={styles.sheetButton} />
-                      <Button label="Save" onPress={handleSaveEntry} style={styles.sheetButton} />
-                    </>
+                      <View style={styles.scannableRow}>
+                        <Checkbox checked={draftIsScannable} onChange={setDraftIsScannable} />
+                        <Text style={styles.scannableLabel}>Scannable QR Code</Text>
+                      </View>
+                    </View>
                   )}
-                </View>
-              </>
+
+                  {!isEditorDayPast && entryError ? <Text style={styles.errorText}>{entryError}</Text> : null}
+
+                  <View style={styles.sheetFooter}>
+                    {isEditorDayPast ? (
+                      <Button label="Close" variant="secondary" onPress={closeEditor} style={styles.sheetButton} />
+                    ) : (
+                      <>
+                        {editorTarget.mode === 'edit' ? (
+                          <Button label="Del" variant="destructive" onPress={handleRemoveEntry} style={styles.sheetButton} />
+                        ) : null}
+                        <Button label="Close" variant="secondary" onPress={closeEditor} style={styles.sheetButton} />
+                        <Button label="Save" onPress={handleSaveEntry} style={styles.sheetButton} />
+                      </>
+                    )}
+                  </View>
+                </>
               );
             })() : null}
           </View>

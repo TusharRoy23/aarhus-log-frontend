@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Colors } from '../../theme/colors';
-import { Typography } from '../../theme/typography';
-import { Spacing } from '../../theme/spacing';
-import { Radius } from '../../theme/radius';
-import { BulkScheduleStatus, type BulkSchedule } from '../../lib/api/schedule';
-import { capitalize } from './schedule-format';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { Radius } from '../../../theme/radius';
+import { BulkScheduleStatus, type BulkSchedule } from '../../../lib/api/schedule';
+import { capitalize } from '../schedule-format';
 
 export interface BulkScheduleListSectionProps {
   bulkSchedules: BulkSchedule[];

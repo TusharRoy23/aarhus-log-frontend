@@ -3,15 +3,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Colors } from '../../theme/colors';
-import { Typography } from '../../theme/typography';
-import { Spacing } from '../../theme/spacing';
-import { Radius } from '../../theme/radius';
-import { useAppSelector } from '../../store/hooks';
-import { scheduleApi, type WorkWeek } from '../../lib/api/schedule';
-import { getApiErrorMessage } from '../../lib/api/base_api';
-import { resolveBulkScheduleWeek } from './schedule-format';
-import { PublishedScheduleBoard } from './PublishedScheduleBoard';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { Radius } from '../../../theme/radius';
+import { useAppSelector } from '../../../store/hooks';
+import { scheduleApi, type WorkWeek } from '../../../lib/api/schedule';
+import { getApiErrorMessage } from '../../../lib/api/base_api';
+import { resolveBulkScheduleWeek } from '../schedule-format';
+import { PublishedScheduleBoard } from '../PublishedScheduleBoard';
 
 // Read-only detail view for one published bulk schedule, reached by tapping
 // a row in the Home screen's "Schedules" tab (SchedulePanel). Renders

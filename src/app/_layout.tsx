@@ -25,6 +25,10 @@ import { resetAssistant } from '../store/slices/assistant-slice';
 import { fetchAndStorePermissions } from '../store/permissions-actions';
 import { tokenStore } from '../lib/api/utils';
 import { isTokenValid, refreshAccessToken } from '../lib/api/refresh_token_strategy';
+import { configureNotificationHandler, registerForPushNotifications } from '../lib/push-notifications';
+import { connectNotificationsSocket } from '../lib/notifications-socket';
+
+configureNotificationHandler();
 
 // Routes reachable without a valid session. Everything else redirects to
 // Login when unauthenticated — new authenticated screens are covered
@@ -83,6 +87,10 @@ function AppNavigator() {
         // bootstrapping, the last-known copy is already good enough to
         // render the menu with.
         fetchAndStorePermissions(dispatch);
+        // Same reasoning — re-registers this device's push token on every
+        // relaunch of an existing session (tokens can rotate/expire).
+        registerForPushNotifications();
+        connectNotificationsSocket(dispatch);
       }
       if (!cancelled) setIsBootstrapping(false);
     })();
@@ -110,6 +118,7 @@ function AppNavigator() {
           options={{ animation: Platform.OS === 'android' ? 'slide_from_left' : 'default' }}
         />
         <Stack.Screen name="schedule-detail" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="write-message" options={{ animation: Platform.OS === 'android' ? 'slide_from_right' : 'slide_from_left' }} />
         <Stack.Screen name="employee-form" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen
           name="employee-permissions"

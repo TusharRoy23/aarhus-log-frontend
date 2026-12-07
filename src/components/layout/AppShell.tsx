@@ -17,6 +17,11 @@ import { resetAssistant } from '../../store/slices/assistant-slice';
 import { Resources } from '../../lib/api/permission';
 import { tokenStore } from '../../lib/api/utils';
 import queryClient from '../../lib/query-client';
+import { disconnectNotificationsSocket } from '../../lib/notifications-socket';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { authApi } from '../../lib/api/auth';
+import { notificationApi } from '../../lib/api/notifications';
+import { setUnreadCount } from '../../store/slices/notifications-slice';
 
 const WIDE_BREAKPOINT = 768;
 
@@ -26,6 +31,7 @@ const WIDE_BREAKPOINT = 768;
 // mounted. Add an entry here whenever a new screen is wired up.
 const NAV_KEY_BY_ROUTE: Record<string, BottomNavKey> = {
   '/home': 'home',
+  '/activities': 'activities',
   '/shifts': 'menu',
   '/team': 'menu',
   '/designations': 'menu',
@@ -50,7 +56,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
   const isWide = width >= WIDE_BREAKPOINT;
   const router = useRouter();
   const pathname = usePathname();
-  const activeNavKey = NAV_KEY_BY_ROUTE[pathname] ?? 'schedule';
+  const activeNavKey = NAV_KEY_BY_ROUTE[pathname] ?? 'home';
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const organization = useAppSelector((state) => state.auth.organization);
@@ -60,6 +66,15 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
   const [profileOpen, setProfileOpen] = useState(false);
 
   const userName = user?.name || user?.username || 'Account';
+
+  const { data } = useQuery({
+    queryKey: ['unreadNotificationCount'],
+    queryFn: async () => {
+      const response = await notificationApi.unreadNotificationCount();
+      dispatch(setUnreadCount(response.count));
+      return response.count;
+    }
+  })
 
   // `router.push` always pushes a new screen instance onto the stack, even
   // if you're already on that exact route — tapping a Menu link for the
@@ -84,7 +99,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
       key: 'manage-shifts',
       icon: 'calendar-today',
       label: 'Manage Schedules',
-      visible: can(Resources.SCHEDULE, 'view'),
+      visible: can(Resources.SCHEDULE, 'add'),
       onPress: () => navigateTo('/shifts'),
     },
     {
@@ -121,7 +136,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
       key: 'organization-settings',
       icon: 'settings',
       label: 'Organization Settings',
-      visible: can(Resources.ORGANIZATION, 'view'),
+      visible: can(Resources.ORGANIZATION, 'update') || can(Resources.FESTIVAL_WAGE, 'update') || can(Resources.NIGHTSHIFT_WAGE, 'update') || can(Resources.WEEKEND_WAGE, 'update'),
       onPress: () => navigateTo('/organization-settings'),
     },
     {
@@ -132,6 +147,22 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
     },
   ];
 
+  const signOutMutation = useMutation({
+    mutationFn: async () => {
+      const refresh = tokenStore.getRefreshToken();
+      const deviceToken = await tokenStore.getDeviceToken();
+      if (!refresh || !deviceToken) return Promise.resolve({ message: 'No refresh token or device token found' });
+      return await authApi.logout({ refresh, device_token: deviceToken });
+    },
+    onSuccess: () => {
+      handleSignOut();
+    },
+    onError: (error) => {
+      console.error('Logout failed:', error);
+      handleSignOut();
+    },
+  });
+
   const handleSignOut = () => {
     setMenuOpen(false);
     setProfileOpen(false);
@@ -139,17 +170,8 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
     dispatch(clearAuth());
     dispatch(clearPermissions());
     dispatch(resetAssistant());
-    // The TanStack Query cache is a singleton independent of Redux — it
-    // isn't cleared just because auth/permissions are. Without this, a
-    // different user logging in right after would see the previous
-    // session's still-"fresh" cached data (schedules, employees,
-    // designations, ...) until each query's staleTime happened to expire.
+    disconnectNotificationsSocket(dispatch);
     queryClient.clear();
-    // No `router.replace('/')` here — `_layout.tsx`'s `useProtectedRoute`
-    // already reacts to `isAuthenticated` flipping false (from
-    // `clearAuth()` above) and redirects itself. Calling it here too raced
-    // with that reactive redirect, same double-navigation bug fixed in
-    // base_api.ts's 401 handler.
   };
 
   const handleSwitchWorkspace = () => notImplemented('Switch Workspace');
@@ -157,14 +179,8 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
   const handleBottomNavSelect = (key: BottomNavKey) => {
     if (key === 'menu') setMenuOpen(true);
     else if (key === 'profile') setProfileOpen(true);
-    else if (key === 'notifications') notImplemented('Notifications');
+    else if (key === 'activities') navigateTo('/activities');
     else if (key === 'assistant') navigateTo('/assistant');
-    // 'schedule' is the only remaining real tab — used to call `router.back()`
-    // here, assuming the current screen was always reached by pushing on top
-    // of `/home`. That assumption doesn't always hold (e.g. no prior
-    // stack entry to pop), which threw "The action 'GO_BACK' was not handled
-    // by any navigator." Navigate to the actual destination instead, same
-    // guarded helper the Menu links use.
     else if (key === 'home') navigateTo('/home');
   };
 
@@ -178,7 +194,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
             organizationName={organization?.name}
             onSwitchWorkspace={handleSwitchWorkspace}
             onNotImplemented={notImplemented}
-            onSignOut={handleSignOut}
+            onSignOut={() => signOutMutation.mutate()}
           />
         ) : null}
 
@@ -209,7 +225,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
         </View>
         <DrawerLink icon="account-circle" label="My Profile" onPress={() => notImplemented('My Profile')} />
         <DrawerLink icon="settings" label="Account Settings" onPress={() => notImplemented('Account Settings')} />
-        <DrawerLink icon="logout" label="Logout" onPress={handleSignOut} />
+        <DrawerLink icon="logout" label="Logout" onPress={() => signOutMutation.mutate()} />
       </SideDrawer>
     </SafeAreaView>
   );

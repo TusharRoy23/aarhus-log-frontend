@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppShell } from '../../components/layout/AppShell';
-import { SegmentedControl } from '../../components/ui';
 import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { Spacing } from '../../theme/spacing';
-import { IndividualSchedulesTab } from './IndividualSchedulesTab';
-import { BulkSchedulesTab } from './BulkSchedulesTab';
+import { BulkSchedulesTab } from './bulk_schedule/BulkSchedulesTab';
 
 type ManageView = 'individual' | 'bulk';
 

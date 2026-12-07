@@ -11,6 +11,7 @@ export interface ActionMenuItem {
   icon: keyof typeof MaterialIcons.glyphMap;
   destructive?: boolean;
   onPress: () => void;
+  isVisible?: boolean;
 }
 
 export interface ActionMenuProps {
@@ -36,7 +37,7 @@ export function ActionMenu({ items, trigger }: ActionMenuProps) {
         <View style={styles.overlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Close" />
           <View style={styles.sheet}>
-            {items.map((item) => (
+            {items.filter((item) => item.isVisible ?? true).map((item) => (
               <Pressable
                 key={item.label}
                 style={styles.item}

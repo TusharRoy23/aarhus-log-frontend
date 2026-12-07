@@ -4,6 +4,7 @@ import baseApi from './base_api';
 import { Designation } from './designation';
 import { AbsenceType } from './organization';
 import { apiPath } from './utils';
+import { Schedule } from './schedule';
 
 export type Employee = {
     uuid: string;
@@ -71,6 +72,20 @@ export type CreateAbsenceApplicationPayload = {
     note?: string;
 }
 
+export type DayNote = {
+    uuid: string;
+    date: string;
+    author: Employee;
+    text: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export type CreateDayNotePayload = {
+    date: string;
+    text: string;
+}
+
 const EMPLOYEES_PATH = '/employee/';
 const ABSENCE_PATH = 'employee/absence-applications/';
 
@@ -114,4 +129,16 @@ export const employeeApi = {
     deleteAbsenceApplication: async (uuid: string): Promise<void> => {
         await baseApi.delete(apiPath(`${ABSENCE_PATH}${uuid}/`));
     },
+    getScheduleEmployeeOfTheDay: async (date: string): Promise<PaginatedResponse<Employee>> => {
+        const response = await baseApi.get<PaginatedResponse<Employee>>(apiPath(`${EMPLOYEES_PATH}scheduled-employees/`), { params: { date } });
+        return response.data;
+    },
+    getDayNotes: async (date?: string, scheduleUuid?: string) => {
+        const response = await baseApi.get<PaginatedResponse<DayNote>>(apiPath(`${EMPLOYEES_PATH}day-notes/`), { params: { date, scheduleUuid } });
+        return response.data;
+    },
+    submitDayNote: async (payload: CreateDayNotePayload): Promise<DayNote> => {
+        const response = await baseApi.post<DayNote>(apiPath(`${EMPLOYEES_PATH}day-notes/`), payload);
+        return response.data;
+    }
 };
