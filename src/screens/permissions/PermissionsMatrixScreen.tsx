@@ -10,11 +10,11 @@ import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { Spacing } from '../../theme/spacing';
 import { Radius } from '../../theme/radius';
-import { type PermissionMatrixResponse, type PermissionModel } from '../../lib/api/permission';
+import { type PermissionLabel, type PermissionMatrixResponse } from '../../lib/api/permission';
 import { getApiErrorMessage } from '../../lib/api/base_api';
 
-// Friendly section titles for known resources — falls back to a capitalized
-// `model` string for anything not in this map, since the backend can add new
+// Fallback section title for the rare case the backend omits `name` — falls
+// back to a capitalized `code` string, since the backend can add new
 // permission categories without a frontend change (same reasoning as
 // `Permissions` being a `Record`, not a fixed set of keys, in permission.ts).
 const MODEL_LABELS: Record<string, string> = {
@@ -25,22 +25,31 @@ const MODEL_LABELS: Record<string, string> = {
   organization: 'Organization',
 };
 
-function modelLabel(model: string): string {
-  return MODEL_LABELS[model] ?? model.charAt(0).toUpperCase() + model.slice(1);
+function modelLabel(label: PermissionLabel): string {
+  return label.name ?? MODEL_LABELS[label.code] ?? label.code.charAt(0).toUpperCase() + label.code.slice(1);
 }
 
-function actionLabel(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
-function selectedCodesFrom(results: PermissionModel[]): Set<string> {
+function selectedCodesFrom(results: PermissionLabel[]): Set<string> {
   const codes = new Set<string>();
-  for (const model of results) {
-    for (const action of model.actions) {
-      if (action.is_selected) codes.add(action.code);
+  for (const label of results) {
+    for (const subLabel of label.sub_labels) {
+      if (subLabel.is_selected) codes.add(subLabel.code);
     }
   }
   return codes;
+}
+
+// Reconstructs the full nested payload the backend expects (a save request
+// mirrors the GET shape, just with `is_selected` re-flagged) from the
+// flat set of selected codes the checkboxes operate on.
+function applySelection(labels: PermissionLabel[], selectedCodes: Set<string>): PermissionLabel[] {
+  return labels.map((label) => ({
+    ...label,
+    sub_labels: label.sub_labels.map((subLabel) => ({
+      ...subLabel,
+      is_selected: selectedCodes.has(subLabel.code),
+    })),
+  }));
 }
 
 export interface PermissionsMatrixScreenProps {
@@ -49,7 +58,7 @@ export interface PermissionsMatrixScreenProps {
   queryKey: QueryKey;
   enabled: boolean;
   fetchMatrix: () => Promise<PermissionMatrixResponse>;
-  saveMatrix: (permissions: string[]) => Promise<string>;
+  saveMatrix: (permissions: PermissionLabel[]) => Promise<string>;
 }
 
 // Shared shell for "manage permissions for X" screens — used for both a
@@ -83,29 +92,18 @@ export function PermissionsMatrixScreen({ subtitle, queryKey, enabled, fetchMatr
   };
 
   const updateMutation = useMutation({
-    mutationFn: () => saveMatrix(Array.from(selectedCodes ?? [])),
+    mutationFn: () => saveMatrix(applySelection(matrix, selectedCodes ?? new Set())),
     onSuccess: () => {
       // The save endpoint's response is just a plain confirmation string,
       // not the updated record — so there's nothing to hand `setQueryData`
       // from the response itself. But the payload we just sent *is* the
-      // full new selection, so rebuild the cached `results` by re-flagging
-      // `is_selected` from `selectedCodes` and write that in directly.
-      // Without this, reopening the same matrix right after save would show
-      // the stale pre-save state until this query's staleTime expired.
+      // full new selection, so rebuild the cached `results` the same way and
+      // write that in directly. Without this, reopening the same matrix
+      // right after save would show the stale pre-save state until this
+      // query's staleTime expired.
       if (selectedCodes) {
         queryClient.setQueryData<PermissionMatrixResponse>(queryKey, (old) =>
-          old
-            ? {
-              ...old,
-              results: old.results.map((model) => ({
-                ...model,
-                actions: model.actions.map((action) => ({
-                  ...action,
-                  is_selected: selectedCodes.has(action.code),
-                })),
-              })),
-            }
-            : old,
+          old ? { ...old, results: applySelection(old.results, selectedCodes) } : old,
         );
       }
       router.back();
@@ -141,18 +139,18 @@ export function PermissionsMatrixScreen({ subtitle, queryKey, enabled, fetchMatr
             <Text style={styles.errorText}>{getApiErrorMessage(error, 'Failed to load permissions.')}</Text>
           ) : (
             <View style={styles.matrix}>
-              {matrix.map((model) => (
-                <View key={model.model} style={styles.section}>
-                  <Text style={styles.sectionTitle}>{modelLabel(model.model)}</Text>
+              {matrix.map((label) => (
+                <View key={label.code} style={styles.section}>
+                  <Text style={styles.sectionTitle}>{modelLabel(label)}</Text>
                   <View style={styles.actionRow}>
-                    {model.actions.map((action) => (
+                    {label.sub_labels.map((subLabel) => (
                       <Pressable
-                        key={action.code}
+                        key={subLabel.code}
                         style={styles.actionItem}
-                        onPress={() => toggleCode(action.code)}
+                        onPress={() => toggleCode(subLabel.code)}
                       >
-                        <Checkbox checked={selectedCodes.has(action.code)} onChange={() => toggleCode(action.code)} />
-                        <Text style={styles.actionLabel}>{actionLabel(action.name)}</Text>
+                        <Checkbox checked={selectedCodes.has(subLabel.code)} onChange={() => toggleCode(subLabel.code)} />
+                        <Text style={styles.actionLabel}>{subLabel.text ?? subLabel.code}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -256,19 +254,17 @@ const styles = StyleSheet.create({
     color: Colors.onSurface,
   },
   actionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.gutter,
+    gap: Spacing.unit * 3,
   },
   actionItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.unit * 2,
-    minWidth: 100,
   },
   actionLabel: {
     ...Typography.bodyMd,
     color: Colors.onSurfaceVariant,
+    flex: 1,
   },
   errorText: {
     ...Typography.bodyMd,

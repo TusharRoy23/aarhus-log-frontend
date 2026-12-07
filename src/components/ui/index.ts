@@ -14,7 +14,7 @@ export * from './SearchField';
 export * from './ManageShiftCard';
 export * from './OtpInput';
 export * from './ActionMenu';
-export * from './EmployeeCard';
+export * from './employee/EmployeeCard';
 export * from './designation/DesignationCard';
 export * from './Toast';
 export * from './QrScannerModal';

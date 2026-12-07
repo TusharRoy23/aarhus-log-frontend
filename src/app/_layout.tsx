@@ -118,6 +118,7 @@ function AppNavigator() {
           options={{ animation: Platform.OS === 'android' ? 'slide_from_left' : 'default' }}
         />
         <Stack.Screen name="schedule-detail" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="write-message" options={{ animation: Platform.OS === 'android' ? 'slide_from_right' : 'slide_from_left' }} />
         <Stack.Screen name="employee-form" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen
           name="employee-permissions"

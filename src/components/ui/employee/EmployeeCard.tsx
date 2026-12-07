@@ -1,13 +1,15 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Avatar } from './Avatar';
-import { ActionMenu } from './ActionMenu';
-import { Colors } from '../../theme/colors';
-import { Typography } from '../../theme/typography';
-import { Spacing } from '../../theme/spacing';
-import { Radius } from '../../theme/radius';
-import { EmployeeStatusColors, type EmployeeStatus } from '../../theme/status';
+import { Avatar } from '../Avatar';
+import { ActionMenu } from '../ActionMenu';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { Radius } from '../../../theme/radius';
+import { EmployeeStatusColors, type EmployeeStatus } from '../../../theme/status';
+import { Resources } from '../../../lib/api/permission';
+import { usePermissionCheck } from '../../../store/slices/permissions-slice';
 
 export type EmployeeCardAction = 'edit' | 'resend-invite' | 'delete' | 'manage-permissions' | 'wages';
 
@@ -34,6 +36,7 @@ export function EmployeeCard({
 }: EmployeeCardProps) {
   const statusColor = EmployeeStatusColors[status];
   const statusLabel = status === 'active' ? 'Active' : 'Not Active';
+  const can = usePermissionCheck();
 
   return (
     <View style={styles.card}>
@@ -51,28 +54,38 @@ export function EmployeeCard({
               <Text style={styles.role}>{role}</Text>
             </View>
           </View>
-
-          <ActionMenu
-            trigger={<MaterialIcons name="more-vert" size={20} color={Colors.onSurfaceVariant} />}
-            items={[
-              {
-                label: 'Manage Permissions',
-                icon: 'admin-panel-settings',
-                onPress: () => onAction('manage-permissions'),
-              },
-              {
-                label: 'Wages',
-                icon: 'payments',
-                onPress: () => onAction('wages'),
-              },
-              {
-                label: 'Delete Employee',
-                icon: 'delete',
-                destructive: true,
-                onPress: () => onAction('delete'),
-              },
-            ]}
-          />
+          {
+            (
+              can(Resources.PERMISSION_SUB_LABEL, 'update') ||
+              can(Resources.WAGE, 'update') ||
+              can(Resources.EMPLOYEE, 'delete')
+            ) && (
+              <ActionMenu
+                trigger={<MaterialIcons name="more-vert" size={20} color={Colors.onSurfaceVariant} />}
+                items={[
+                  {
+                    label: 'Manage Permissions',
+                    icon: 'admin-panel-settings',
+                    onPress: () => onAction('manage-permissions'),
+                    isVisible: can(Resources.PERMISSION_SUB_LABEL, 'update')
+                  },
+                  {
+                    label: 'Wages',
+                    icon: 'payments',
+                    onPress: () => onAction('wages'),
+                    isVisible: can(Resources.WAGE, 'update')
+                  },
+                  {
+                    label: 'Delete Employee',
+                    icon: 'delete',
+                    destructive: true,
+                    onPress: () => onAction('delete'),
+                    isVisible: can(Resources.EMPLOYEE, 'delete')
+                  },
+                ]}
+              />
+            )
+          }
         </View>
 
         <View style={styles.footer}>

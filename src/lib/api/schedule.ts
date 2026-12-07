@@ -286,12 +286,6 @@ export const scheduleApi = {
         const response = await baseApi.get<Schedule>(apiPath(`/employee/upcoming-schedule/`));
         return response.data;
     },
-    // Response shape unconfirmed — backend endpoint doesn't exist yet as of
-    // this writing, built ahead of it per the confirmed request contract.
-    bulkCreate: async (payload: CreateBulkSchedulePayload): Promise<BulkSchedule> => {
-        const response = await baseApi.post(apiPath(BULK_SCHEDULES_PATH), payload);
-        return response.data;
-    },
     bulkList: async (): Promise<PaginatedResponse<BulkSchedule>> => {
         const response = await baseApi.get(apiPath(BULK_SCHEDULES_PATH));
         return response.data;

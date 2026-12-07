@@ -2,13 +2,13 @@ import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Button } from '../../components/ui';
-import { Colors } from '../../theme/colors';
-import { Typography } from '../../theme/typography';
-import { Spacing } from '../../theme/spacing';
-import { scheduleApi } from '../../lib/api/schedule';
-import { getApiErrorMessage } from '../../lib/api/base_api';
-import { Resources } from '../../lib/api/permission';
+import { Button } from '../../../components/ui';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { scheduleApi } from '../../../lib/api/schedule';
+import { getApiErrorMessage } from '../../../lib/api/base_api';
+import { Resources } from '../../../lib/api/permission';
 import { BulkScheduleListSection } from './BulkScheduleListSection';
 
 // The "Bulk Schedules" tab's content on Manage Schedules — owns its own

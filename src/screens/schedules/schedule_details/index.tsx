@@ -155,7 +155,7 @@ export function ScheduleDetailScreen() {
   return (
     <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
       <DetailHeader
-        dateLabel={schedule ? formatFullDateLabel(schedule.start_time) : undefined}
+        title={schedule ? formatFullDateLabel(schedule.start_time) : undefined}
         onClose={() => router.back()}
       />
 
@@ -195,7 +195,7 @@ export function ScheduleDetailScreen() {
 
             <EmployeesOnThisDaySection date={scheduleDate} excludeEmployeeEmail={schedule.employee?.email} />
 
-            <MessagesSection />
+            <MessagesSection date={scheduleDate} />
           </>
         ) : null}
       </ScrollView>

@@ -5,16 +5,17 @@ import { Typography } from '../../../theme/typography';
 import { Spacing } from '../../../theme/spacing';
 import { Radius } from '../../../theme/radius';
 
-// Centered date (like the dummy screenshot) plus a close button on the
-// right — this screen is a modal route (slide-up, presentation: 'modal';
-// see _layout.tsx), and swipe-down/hardware-back alone isn't a visible
-// enough affordance to rely on as the only way out.
-export function DetailHeader({ dateLabel, onClose }: { dateLabel?: string; onClose: () => void }) {
+// Centered title (date, on the shift-detail screen itself; a plain heading
+// on screens pushed from it, like Write Message) plus a close button on
+// the right — this screen is a modal route (slide-up, presentation:
+// 'modal'; see _layout.tsx), and swipe-down/hardware-back alone isn't a
+// visible enough affordance to rely on as the only way out.
+export function DetailHeader({ title, onClose }: { title?: string; onClose: () => void }) {
   return (
     <View style={styles.header}>
       <View style={styles.side} />
       <Text style={styles.dateLabel} numberOfLines={1}>
-        {dateLabel}
+        {title}
       </Text>
       <View style={styles.side}>
         <Pressable style={styles.closeButton} onPress={onClose} hitSlop={8}>

@@ -99,7 +99,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
       key: 'manage-shifts',
       icon: 'calendar-today',
       label: 'Manage Schedules',
-      visible: can(Resources.SCHEDULE, 'view'),
+      visible: can(Resources.SCHEDULE, 'add'),
       onPress: () => navigateTo('/shifts'),
     },
     {
@@ -136,7 +136,7 @@ export function AppShell({ children, hideBottomNav }: AppShellProps) {
       key: 'organization-settings',
       icon: 'settings',
       label: 'Organization Settings',
-      visible: can(Resources.ORGANIZATION, 'view'),
+      visible: can(Resources.ORGANIZATION, 'update') || can(Resources.FESTIVAL_WAGE, 'update') || can(Resources.NIGHTSHIFT_WAGE, 'update') || can(Resources.WEEKEND_WAGE, 'update'),
       onPress: () => navigateTo('/organization-settings'),
     },
     {

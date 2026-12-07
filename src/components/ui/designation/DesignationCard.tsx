@@ -50,22 +50,27 @@ export function DesignationCard({ name, isActive, isOwner, onEdit, onManagePermi
             </Pressable>
           )}
 
-          <ActionMenu
-            trigger={<MaterialIcons name="more-vert" size={20} color={Colors.onSurfaceVariant} />}
-            items={[
-              {
-                label: 'Manage Permissions',
-                icon: 'admin-panel-settings',
-                onPress: () => onManagePermissions?.(),
-              },
-              {
-                label: 'Delete Designation',
-                icon: 'delete',
-                destructive: true,
-                onPress: () => onDelete?.(),
-              },
-            ]}
-          />
+          {
+            (can(Resources.PERMISSION_SUB_LABEL, 'update') || can(Resources.DESIGNATION, 'delete')) &&
+            <ActionMenu
+              trigger={<MaterialIcons name="more-vert" size={20} color={Colors.onSurfaceVariant} />}
+              items={[
+                {
+                  label: 'Manage Permissions',
+                  icon: 'admin-panel-settings',
+                  onPress: () => onManagePermissions?.(),
+                  isVisible: can(Resources.PERMISSION_SUB_LABEL, 'update'),
+                },
+                {
+                  label: 'Delete Designation',
+                  icon: 'delete',
+                  destructive: true,
+                  onPress: () => onDelete?.(),
+                  isVisible: can(Resources.DESIGNATION, 'delete'),
+                },
+              ]}
+            />
+          }
         </View>
       </View>
     </View>

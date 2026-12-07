@@ -22,9 +22,13 @@ const TABS: { key: OrganizationSettingsTabKey; label: string }[] = [
 export interface OrganizationSettingsTabsProps {
   activeKey: OrganizationSettingsTabKey;
   onSelect: (key: OrganizationSettingsTabKey) => void;
+  /** Which tabs the current user may see — caller derives this from usePermissionCheck(). */
+  visibleKeys: OrganizationSettingsTabKey[];
 }
 
-export function OrganizationSettingsTabs({ activeKey, onSelect }: OrganizationSettingsTabsProps) {
+export function OrganizationSettingsTabs({ activeKey, onSelect, visibleKeys }: OrganizationSettingsTabsProps) {
+  const tabs = TABS.filter((tab) => visibleKeys.includes(tab.key));
+
   return (
     <ScrollView
       horizontal
@@ -32,7 +36,7 @@ export function OrganizationSettingsTabs({ activeKey, onSelect }: OrganizationSe
       style={styles.container}
       contentContainerStyle={styles.row}
     >
-      {TABS.map(({ key, label }) => {
+      {tabs.map(({ key, label }) => {
         const isActive = key === activeKey;
         return (
           <Pressable key={key} style={[styles.tab, isActive && styles.tabActive]} onPress={() => onSelect(key)}>
