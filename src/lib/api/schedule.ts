@@ -239,6 +239,20 @@ export interface EmployeeRuleViolations {
     violations: RuleViolation[];
 }
 
+export type ScheduleRun = {
+    uuid: string;
+    status: string;
+    started_at: string;
+    finished_at: string;
+    score: number;
+    solver_gap: number;
+    filled_count: number;
+    unfilled_count: number;
+    unfilled_schedule_uuids: string[];
+    error_message: string | null;
+    created_at: string;
+}
+
 const SCHEDULES_PATH = '/employee/schedules/';
 const BULK_SCHEDULES_PATH = '/employee/bulk-schedules/';
 
@@ -284,6 +298,10 @@ export const scheduleApi = {
     },
     upComingShift: async (): Promise<Schedule> => {
         const response = await baseApi.get<Schedule>(apiPath(`/employee/upcoming-schedule/`));
+        return response.data;
+    },
+    bulkScheduleCreate: async (week_number: number): Promise<BulkSchedule> => {
+        const response = await baseApi.post(apiPath(`${BULK_SCHEDULES_PATH}`), { week_number });
         return response.data;
     },
     bulkList: async (): Promise<PaginatedResponse<BulkSchedule>> => {
@@ -348,6 +366,10 @@ export const scheduleApi = {
     },
     giveAwaySchedule: async (scheduleUuid: string): Promise<Schedule> => {
         const response = await baseApi.post<Schedule>(apiPath(`${SCHEDULES_PATH}${scheduleUuid}/give-away/`));
+        return response.data;
+    },
+    startAutoScheduler: async (bulk_schedule_uuid: string): Promise<ScheduleRun> => {
+        const response = await baseApi.post<ScheduleRun>(apiPath(`${BULK_SCHEDULES_PATH}${bulk_schedule_uuid}/auto-generate/`));
         return response.data;
     }
 };
