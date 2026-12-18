@@ -9,6 +9,7 @@ import { GeneralSettingsTab } from './GeneralSettingsTab';
 import { WagesTab } from './WagesTab';
 import { RulesTab } from './RulesTab';
 import { AbsenceConfigTab } from './AbsenceConfigTab';
+import { ScheduleTemplatesTab } from './schedule-template';
 import { Resources, type PermissionActions, type Resource } from '../../lib/api/permission';
 import { usePermissionCheck } from '../../store/slices/permissions-slice';
 
@@ -39,6 +40,16 @@ const TAB_CONTENT: Record<OrganizationSettingsTabKey, TAB_CONTENT_PROPS> = {
     subtitle: 'Manage the absence types employees can request.',
     Component: AbsenceConfigTab,
   },
+  'schedule-templates': {
+    title: "Schedule Templates",
+    subtitle: 'Manage the schedule templates your organization can use.',
+    Component: ScheduleTemplatesTab,
+  },
+  skills: {
+    title: "Skills",
+    subtitle: 'Manage the skills your organization can assign to employees.',
+    Component: () => <Text>Skills</Text>,
+  },
 };
 
 const TAB_KEYS = Object.keys(TAB_CONTENT) as OrganizationSettingsTabKey[];
@@ -56,6 +67,8 @@ const TAB_PERMISSIONS: Record<OrganizationSettingsTabKey, [Resource, keyof Permi
   ],
   rules: [[Resources.ORGANIZATION, 'update']],
   'absence-config': [[Resources.ABSENCE_TYPE, 'update']],
+  'schedule-templates': [[Resources.SCHEDULE_TEMPLATE, 'update']],
+  skills: [[Resources.SKILL, 'update']],
 };
 
 export function OrganizationSettingsScreen() {

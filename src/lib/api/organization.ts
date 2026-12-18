@@ -118,11 +118,26 @@ export type AbsenceApplicationResponse = {
     status: ApplicationStatus;
 };
 
+export type Branch = {
+    uuid: string;
+    name: string;
+    address: string;
+    is_active: boolean;
+}
+
+export type Skill = {
+    uuid: string;
+    name: string;
+    is_active: boolean;
+}
+
 const ORGANIZATION_PATH = '/organization/me/';
 const RULES_PATH = '/organization/rule-sections/';
 const EMP_RULES_PATH = '/organization/employees/';
 const ABSENCE_TYPES_PATH = '/organization/absence-types/';
 const ABSENCE_APPLICATIONS_PATH = '/organization/absence-applications/';
+const BRANCH_PATH = '/scheduling/branches/';
+const SKILL_PATH = '/scheduling/skills/';
 
 export const organizationApi = {
     get: async (): Promise<Organization> => {
@@ -175,6 +190,14 @@ export const organizationApi = {
     },
     reviewAbsenceApplication: async (uuid: string, payload: AbsenceApplicationResponse): Promise<AbsenceApplicationResponse> => {
         const response = await baseApi.put<AbsenceApplicationResponse>(apiPath(`${ABSENCE_APPLICATIONS_PATH}${uuid}/respond/`), payload);
+        return response.data;
+    },
+    getBranches: async (): Promise<PaginatedResponse<Branch>> => {
+        const response = await baseApi.get<PaginatedResponse<Branch>>(apiPath(`${BRANCH_PATH}`));
+        return response.data;
+    },
+    skillList: async (): Promise<PaginatedResponse<Skill>> => {
+        const response = await baseApi.get<PaginatedResponse<Skill>>(apiPath(`${SKILL_PATH}`));
         return response.data;
     },
 };

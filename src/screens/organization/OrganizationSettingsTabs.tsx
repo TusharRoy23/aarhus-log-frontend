@@ -4,7 +4,7 @@ import { Typography } from '../../theme/typography';
 import { Spacing } from '../../theme/spacing';
 import { Radius } from '../../theme/radius';
 
-export type OrganizationSettingsTabKey = 'general' | 'wages' | 'rules' | 'absence-config';
+export type OrganizationSettingsTabKey = 'general' | 'wages' | 'rules' | 'absence-config' | 'schedule-templates' | 'skills';
 
 // Children tabs of Organization Settings, not separate routes — switching
 // between them swaps the panel OrganizationSettingsScreen renders below this
@@ -17,6 +17,8 @@ const TABS: { key: OrganizationSettingsTabKey; label: string }[] = [
   { key: 'wages', label: 'Wages' },
   { key: 'rules', label: 'Rules' },
   { key: 'absence-config', label: 'Absence Config' },
+  { key: 'schedule-templates', label: 'Schedule Templates' },
+  { key: 'skills', label: 'Skills' },
 ];
 
 export interface OrganizationSettingsTabsProps {

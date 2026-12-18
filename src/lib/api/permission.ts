@@ -30,6 +30,8 @@ export const Resources = {
     ABSENCE_APPLICATION: 'absenceapplication',
     PERMISSION_LABEL: 'permissionlabel',
     PERMISSION_SUB_LABEL: 'permissionsublabel',
+    SCHEDULE_TEMPLATE: 'scheduletemplate',
+    SKILL: 'skill',
 } as const;
 
 export type Resource = (typeof Resources)[keyof typeof Resources];

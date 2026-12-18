@@ -3,6 +3,7 @@ import { apiPath } from './utils';
 import type { ShiftStatus } from '../../theme/status';
 import { Designation } from './designation';
 import { PaginatedResponse } from '../../constants/types';
+import { Branch, Skill } from './organization';
 
 export type ScheduleEmployee = {
     uuid: string;
@@ -253,8 +254,52 @@ export type ScheduleRun = {
     created_at: string;
 }
 
+export type SlotDesignation = {
+    uuid: string;
+    designation: Designation;
+    count: number;
+}
+
+export type SlotSkill = {
+    uuid: string;
+    skill: Skill;
+    is_required: boolean;
+}
+
+export type ScheduleTimeSlot = {
+    uuid: string;
+    start_time: string;
+    end_time: string;
+    min_workers: number;
+    max_numbers: number;
+    slot_designations: SlotDesignation[];
+    skills: SlotSkill[];
+}
+
+export type ScheduleTemplateSlot = {
+    weekday: number;
+    time_slots: ScheduleTimeSlot[];
+}
+
+export type ScheduleTemplate = {
+    uuid: string;
+    name: string;
+    description: string;
+    is_active: boolean;
+    branch: Branch;
+    slots: ScheduleTemplateSlot[];
+}
+
+export type ScheduleTemplateCreatePayload = {
+    branch_uuid: string;
+    name: string;
+    description: string;
+    is_active: boolean;
+}
+
 const SCHEDULES_PATH = '/employee/schedules/';
 const BULK_SCHEDULES_PATH = '/employee/bulk-schedules/';
+const AUTO_SCHEDULE_PATH = `/scheduling/`;
 
 export const scheduleApi = {
     list: async (params?: ScheduleListParams): Promise<ScheduleListResponse> => {
@@ -370,6 +415,15 @@ export const scheduleApi = {
     },
     startAutoScheduler: async (bulk_schedule_uuid: string): Promise<ScheduleRun> => {
         const response = await baseApi.post<ScheduleRun>(apiPath(`${BULK_SCHEDULES_PATH}${bulk_schedule_uuid}/auto-generate/`));
+        return response.data;
+    },
+
+    getScheduleTemplates: async (): Promise<PaginatedResponse<ScheduleTemplate>> => {
+        const response = await baseApi.get<PaginatedResponse<ScheduleTemplate>>(apiPath(`${AUTO_SCHEDULE_PATH}templates/`));
+        return response.data;
+    },
+    createScheduleTemplate: async (payload: ScheduleTemplateCreatePayload): Promise<ScheduleTemplate> => {
+        const response = await baseApi.post<ScheduleTemplate>(apiPath(`${AUTO_SCHEDULE_PATH}templates/`), payload);
         return response.data;
     }
 };
