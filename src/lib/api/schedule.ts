@@ -4,6 +4,7 @@ import type { ShiftStatus } from '../../theme/status';
 import { Designation } from './designation';
 import { PaginatedResponse } from '../../constants/types';
 import { Branch, Skill } from './organization';
+import { create } from 'axios';
 
 export type ScheduleEmployee = {
     uuid: string;
@@ -271,7 +272,7 @@ export type ScheduleTimeSlot = {
     start_time: string;
     end_time: string;
     min_workers: number;
-    max_numbers: number;
+    max_workers: number;
     slot_designations: SlotDesignation[];
     skills: SlotSkill[];
 }
@@ -297,9 +298,19 @@ export type ScheduleTemplateCreatePayload = {
     is_active: boolean;
 }
 
+// weekday: 0 = Monday .. 6 = Sunday, same convention BulkShiftEntry.dayIndex
+// already uses elsewhere in this codebase.
+export type ScheduleTemplateSlotPayload = {
+    weekday: number;
+    start_time: string;
+    end_time: string;
+    min_workers: number;
+    max_workers: number;
+}
+
 const SCHEDULES_PATH = '/employee/schedules/';
 const BULK_SCHEDULES_PATH = '/employee/bulk-schedules/';
-const AUTO_SCHEDULE_PATH = `/scheduling/`;
+const AUTO_SCHEDULE_TEMPLATE_PATH = `/scheduling/templates/`;
 
 export const scheduleApi = {
     list: async (params?: ScheduleListParams): Promise<ScheduleListResponse> => {
@@ -417,13 +428,72 @@ export const scheduleApi = {
         const response = await baseApi.post<ScheduleRun>(apiPath(`${BULK_SCHEDULES_PATH}${bulk_schedule_uuid}/auto-generate/`));
         return response.data;
     },
-
     getScheduleTemplates: async (): Promise<PaginatedResponse<ScheduleTemplate>> => {
-        const response = await baseApi.get<PaginatedResponse<ScheduleTemplate>>(apiPath(`${AUTO_SCHEDULE_PATH}templates/`));
+        const response = await baseApi.get<PaginatedResponse<ScheduleTemplate>>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}`));
         return response.data;
     },
     createScheduleTemplate: async (payload: ScheduleTemplateCreatePayload): Promise<ScheduleTemplate> => {
-        const response = await baseApi.post<ScheduleTemplate>(apiPath(`${AUTO_SCHEDULE_PATH}templates/`), payload);
+        const response = await baseApi.post<ScheduleTemplate>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}`), payload);
+        return response.data;
+    },
+    updateScheduleTemplate: async (uuid: string, payload: ScheduleTemplateCreatePayload): Promise<ScheduleTemplate> => {
+        const response = await baseApi.put<ScheduleTemplate>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${uuid}/`), payload);
+        return response.data;
+    },
+    deleteScheduleTemplate: async (uuid: string): Promise<void> => {
+        await baseApi.delete(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${uuid}/`));
+    },
+    getScheduleTemplateSlotList: async (templateUuid: string): Promise<PaginatedResponse<ScheduleTemplateSlot>> => {
+        const response = await baseApi.get<PaginatedResponse<ScheduleTemplateSlot>>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/`));
+        return response.data;
+    },
+    createScheduleTemplateSlot: async (templateUuid: string, payload: ScheduleTemplateSlotPayload): Promise<PaginatedResponse<ScheduleTimeSlot>> => {
+        const response = await baseApi.post<PaginatedResponse<ScheduleTimeSlot>>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/`), payload);
+        return response.data;
+    },
+    updateScheduleTemplateSlot: async (templateUuid: string, slotUuid: string, payload: ScheduleTemplateSlotPayload): Promise<ScheduleTimeSlot> => {
+        const response = await baseApi.put<ScheduleTimeSlot>(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/`), payload);
+        return response.data;
+    },
+    deleteScheduleTemplateSlot: async (templateUuid: string, slotUuid: string): Promise<void> => {
+        await baseApi.delete(apiPath(`${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/`));
+    },
+    saveDesignationToSlot: async (templateUuid: string, slotUuid: string, payload: { designation_uuid: string, count: number }, designationUuid?: string): Promise<SlotDesignation> => {
+        let api = `${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/designations/`;
+        let apiVerbose = baseApi.post<SlotDesignation>(apiPath(api), payload);
+
+        if (designationUuid) {
+            api += `${designationUuid}/`;
+            apiVerbose = baseApi.put<SlotDesignation>(apiPath(api), payload);
+        }
+        const response = await apiVerbose;
+        return response.data;
+    },
+    saveSkillToSlot: async (templateUuid: string, slotUuid: string, payload: { skill_uuid: string, is_required: boolean }, skillUuid?: string): Promise<SlotSkill> => {
+        let api = `${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/skills/`;
+        let apiVerbose = baseApi.post<SlotSkill>(apiPath(api), payload);
+
+        if (skillUuid) {
+            api += `${skillUuid}/`;
+            apiVerbose = baseApi.put<SlotSkill>(apiPath(api), payload);
+        }
+        const response = await apiVerbose;
+        return response.data;
+    },
+    deleteDesignationFromSlot: async (templateUuid: string, slotUuid: string, designationUuid: string): Promise<void> => {
+        const api = `${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/designations/${designationUuid}/`;
+        await baseApi.delete(apiPath(api));
+    },
+    deleteSkillFromSlot: async (templateUuid: string, slotUuid: string, skillUuid: string): Promise<void> => {
+        const api = `${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/skills/${skillUuid}/`;
+        await baseApi.delete(apiPath(api));
+    },
+    saveTemplateSlotRequirements: async (templateUuid: string, slotUuid: string, payload: {
+        designations: { uuid: string, count: number }[],
+        skills: { uuid: string, is_required: boolean }[],
+    }) => {
+        const api = `${AUTO_SCHEDULE_TEMPLATE_PATH}${templateUuid}/slots/${slotUuid}/requirements/`;
+        const response = await baseApi.post(apiPath(api), payload);
         return response.data;
     }
 };

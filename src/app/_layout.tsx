@@ -126,8 +126,8 @@ function AppNavigator() {
         />
         <Stack.Screen name="designation-form" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen
-          name="schedule-template-form"
-          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+          name="schedule-template-slots"
+          options={{ animation: Platform.OS === 'android' ? 'slide_from_right' : 'default' }}
         />
         <Stack.Screen
           name="designation-permissions"

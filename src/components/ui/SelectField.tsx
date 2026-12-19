@@ -12,7 +12,8 @@ export interface SelectFieldOption {
 }
 
 export interface SelectFieldProps {
-  label: string;
+  /** Omit to render the field with no label row above it. */
+  label?: string;
   placeholder: string;
   value?: string;
   options: SelectFieldOption[];
@@ -53,7 +54,7 @@ export function SelectField({ label, placeholder, value, options, onChange, icon
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label.toUpperCase()}</Text>
+      {label ? <Text style={styles.label}>{label.toUpperCase()}</Text> : null}
 
       {loading ? (
         <SelectFieldSkeleton />
