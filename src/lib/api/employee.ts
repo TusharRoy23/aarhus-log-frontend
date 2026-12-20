@@ -2,7 +2,7 @@ import { create } from 'axios';
 import { PaginatedResponse } from '../../constants/types';
 import baseApi from './base_api';
 import { Designation } from './designation';
-import { AbsenceType } from './organization';
+import { AbsenceType, Skill } from './organization';
 import { apiPath } from './utils';
 import { Schedule } from './schedule';
 
@@ -86,6 +86,11 @@ export type CreateDayNotePayload = {
     text: string;
 }
 
+export type EmployeeSkill = {
+    uuid: string;
+    skill: Skill;
+}
+
 const EMPLOYEES_PATH = '/employee/';
 const ABSENCE_PATH = 'employee/absence-applications/';
 
@@ -140,5 +145,20 @@ export const employeeApi = {
     submitDayNote: async (payload: CreateDayNotePayload): Promise<DayNote> => {
         const response = await baseApi.post<DayNote>(apiPath(`${EMPLOYEES_PATH}day-notes/`), payload);
         return response.data;
+    },
+    getSkillsForEmployee: async (uuid: string): Promise<PaginatedResponse<EmployeeSkill>> => {
+        const response = await baseApi.get<PaginatedResponse<EmployeeSkill>>(apiPath(`${EMPLOYEES_PATH}${uuid}/skills/`));
+        return response.data;
+    },
+    saveSkillsForEmployee: async (uuid: string, payload: { skill_uuid: string }, empSkillUuid: string): Promise<EmployeeSkill> => {
+        if (empSkillUuid) {
+            const response = await baseApi.put<EmployeeSkill>(apiPath(`${EMPLOYEES_PATH}${uuid}/skills/${empSkillUuid}/`), payload);
+            return response.data;
+        }
+        const response = await baseApi.post<EmployeeSkill>(apiPath(`${EMPLOYEES_PATH}${uuid}/skills/`), payload);
+        return response.data;
+    },
+    deleteSkillsForEmployee: async (uuid: string, empSkillUuid: string): Promise<void> => {
+        await baseApi.delete(apiPath(`${EMPLOYEES_PATH}${uuid}/skills/${empSkillUuid}/`));
     }
 };

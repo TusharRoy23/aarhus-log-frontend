@@ -196,8 +196,20 @@ export const organizationApi = {
         const response = await baseApi.get<PaginatedResponse<Branch>>(apiPath(`${BRANCH_PATH}`));
         return response.data;
     },
+    saveSkill: async (payload: { name: string, is_active: boolean }, skillUuid: string): Promise<Skill> => {
+        if (skillUuid) {
+            const response = await baseApi.put<Skill>(apiPath(`${SKILL_PATH}${skillUuid}/`), payload);
+            return response.data;
+        }
+        const response = await baseApi.post<Skill>(apiPath(`${SKILL_PATH}`), payload);
+        return response.data;
+    },
     skillList: async (): Promise<PaginatedResponse<Skill>> => {
         const response = await baseApi.get<PaginatedResponse<Skill>>(apiPath(`${SKILL_PATH}`));
         return response.data;
     },
+    deleteSkill: async (skillUuid: string): Promise<{ message: string }> => {
+        const response = await baseApi.delete<{ message: string }>(apiPath(`${SKILL_PATH}${skillUuid}/`));
+        return response.data;
+    }
 };

@@ -10,6 +10,7 @@ import { WagesTab } from './WagesTab';
 import { RulesTab } from './RulesTab';
 import { AbsenceConfigTab } from './AbsenceConfigTab';
 import { ScheduleTemplatesTab } from './schedule-template';
+import { SkillsTab } from './skill';
 import { Resources, type PermissionActions, type Resource } from '../../lib/api/permission';
 import { usePermissionCheck } from '../../store/slices/permissions-slice';
 
@@ -48,7 +49,7 @@ const TAB_CONTENT: Record<OrganizationSettingsTabKey, TAB_CONTENT_PROPS> = {
   skills: {
     title: "Skills",
     subtitle: 'Manage the skills your organization can assign to employees.',
-    Component: () => <Text>Skills</Text>,
+    Component: SkillsTab,
   },
 };
 

@@ -11,6 +11,7 @@ import { Spacing } from '../../theme/spacing';
 import { employeeApi, type Employee } from '../../lib/api/employee';
 import { getApiErrorMessage } from '../../lib/api/base_api';
 import { EmployeeWagesModal } from './EmployeeWagesModal';
+import { EmployeeSkillsModal } from './EmployeeSkillsModal';
 
 function notImplemented(label: string) {
   Alert.alert(label, 'Coming soon.');
@@ -20,6 +21,7 @@ export function TeamDirectoryScreen() {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [wagesEmployee, setWagesEmployee] = useState<Employee | null>(null);
+  const [skillsEmployee, setSkillsEmployee] = useState<Employee | null>(null);
 
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['employees'],
@@ -70,6 +72,9 @@ export function TeamDirectoryScreen() {
       case 'wages':
         setWagesEmployee(employee);
         break;
+      case 'skills':
+        setSkillsEmployee(employee);
+        break;
     }
   };
 
@@ -115,6 +120,7 @@ export function TeamDirectoryScreen() {
       </ScrollView>
 
       <EmployeeWagesModal employee={wagesEmployee} onClose={() => setWagesEmployee(null)} />
+      <EmployeeSkillsModal employee={skillsEmployee} onClose={() => setSkillsEmployee(null)} />
     </AppShell>
   );
 }

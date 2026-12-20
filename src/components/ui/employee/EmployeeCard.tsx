@@ -11,7 +11,7 @@ import { EmployeeStatusColors, type EmployeeStatus } from '../../../theme/status
 import { Resources } from '../../../lib/api/permission';
 import { usePermissionCheck } from '../../../store/slices/permissions-slice';
 
-export type EmployeeCardAction = 'edit' | 'resend-invite' | 'delete' | 'manage-permissions' | 'wages';
+export type EmployeeCardAction = 'edit' | 'resend-invite' | 'delete' | 'manage-permissions' | 'wages' | 'skills';
 
 export interface EmployeeCardProps {
   name: string;
@@ -58,6 +58,7 @@ export function EmployeeCard({
             (
               can(Resources.PERMISSION_SUB_LABEL, 'update') ||
               can(Resources.WAGE, 'update') ||
+              can(Resources.SKILL, 'update') ||
               can(Resources.EMPLOYEE, 'delete')
             ) && (
               <ActionMenu
@@ -74,6 +75,12 @@ export function EmployeeCard({
                     icon: 'payments',
                     onPress: () => onAction('wages'),
                     isVisible: can(Resources.WAGE, 'update')
+                  },
+                  {
+                    label: 'Skills',
+                    icon: 'construction',
+                    onPress: () => onAction('skills'),
+                    isVisible: can(Resources.SKILL, 'update')
                   },
                   {
                     label: 'Delete Employee',
