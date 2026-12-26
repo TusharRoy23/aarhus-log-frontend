@@ -5,6 +5,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ActionMenu, Button } from '../../../components/ui';
+import { Resources } from '../../../lib/api/permission';
+import { usePermissionCheck } from '../../../store/slices/permissions-slice';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { Spacing } from '../../../theme/spacing';
@@ -30,6 +32,7 @@ import {
   type BulkEmployeeRow,
   type BulkShiftEntry,
 } from './BulkScheduleWeekGrid';
+import { AutoSchedulerModal } from './AutoSchedulerModal';
 
 interface WeekEntry {
   week: WorkWeek;
@@ -190,7 +193,7 @@ async function fetchWeekEntry(week: WorkWeek): Promise<WeekEntry> {
     const existing = await scheduleApi.getBulkSchedule(week.week_number);
     return {
       week,
-      entries: buildEntriesFromSchedules(existing.schedules, parseDateOnly(week.start_date)),
+      entries: buildEntriesFromSchedules(existing.schedules ?? [], parseDateOnly(week.start_date)),
       saveStatus: existing.status === BulkScheduleStatus.PUBLISHED ? 'published' : 'draft',
       dailyCosts: await fetchWeeklyCosts(week.week_number),
       bulkScheduleUuid: existing.uuid,
@@ -287,6 +290,7 @@ function saveStatusLabel(status: WeekEntry['saveStatus']): string {
 export function BulkScheduleScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const can = usePermissionCheck();
   const { week_number: weekNumberParam } = useLocalSearchParams<{ week_number?: string }>();
   const isEditing = Boolean(weekNumberParam);
 
@@ -313,18 +317,19 @@ export function BulkScheduleScreen() {
   } = useQuery({ queryKey: ['work-weeks', 'upcoming'], queryFn: () => scheduleApi.listWorkWeeks('upcoming') });
   const workWeeks: WorkWeek[] = workWeekData?.results ?? [];
 
-  // Bulk schedules are cached under one shared key regardless of which
-  // screen fetched them — a user reaching this screen from the Bulk
-  // Schedules tab almost always hits an already-warm cache here.
+  // bulkList's own rows no longer carry `schedules` (just a count), so
+  // editing an existing bulk schedule fetches its own detail record here
+  // instead of reusing the list cache.
   const {
-    data: bulkListData,
+    data: existingBulkSchedule,
     isPending: isBulkListPending,
     isError: isBulkListError,
     error: bulkListError,
-  } = useQuery({ queryKey: ['bulk-schedules'], queryFn: scheduleApi.bulkList, enabled: isEditing });
-  const existingBulkSchedule = bulkListData?.results.find(
-    (bulkSchedule) => bulkSchedule.week_number === Number(weekNumberParam),
-  );
+  } = useQuery({
+    queryKey: ['bulk-schedule', 'by-week', weekNumberParam],
+    queryFn: () => scheduleApi.getBulkSchedule(Number(weekNumberParam)),
+    enabled: isEditing,
+  });
 
   const [weeks, setWeeks] = useState<WeekEntry[]>([]);
   // Guards the create-mode branch below against firing fetchWeekEntry more
@@ -343,7 +348,7 @@ export function BulkScheduleScreen() {
       if (!existingBulkSchedule) return;
       const resolvedWeek = resolveBulkScheduleWeek(existingBulkSchedule, workWeeks);
       if (!resolvedWeek) return;
-      const entries = buildEntriesFromSchedules(existingBulkSchedule.schedules, parseDateOnly(resolvedWeek.start_date));
+      const entries = buildEntriesFromSchedules(existingBulkSchedule.schedules ?? [], parseDateOnly(resolvedWeek.start_date));
       isSeedingRef.current = true;
       fetchWeeklyCosts(existingBulkSchedule.week_number).then((dailyCosts) => {
         setWeeks([
@@ -374,6 +379,13 @@ export function BulkScheduleScreen() {
   const [activeWeekIndex, setActiveWeekIndex] = useState(0);
   const [errorModal, setErrorModal] = useState<{ title: string; lines: string[] } | undefined>();
   const [addWeekDraft, setAddWeekDraft] = useState<WorkWeek | null>(null);
+  const [isAutoGenerateModalOpen, setIsAutoGenerateModalOpen] = useState(false);
+  const [autoSchedulerError, setAutoSchedulerError] = useState<string | undefined>();
+  // Set once startAutoScheduler is confirmed as kicked off — the run itself
+  // happens server-side and isn't something this screen polls for, so this
+  // is just an acknowledgement banner, not a live status (same pattern as
+  // BulkSchedulesTab's own banner).
+  const [autoSchedulerStartedWeekNumber, setAutoSchedulerStartedWeekNumber] = useState<number | null>(null);
 
   const isLoading =
     isEmployeesPending ||
@@ -417,7 +429,7 @@ export function BulkScheduleScreen() {
         index === weekIndex
           ? {
             ...card,
-            entries: buildEntriesFromSchedules(bulkSchedule.schedules, weekStart),
+            entries: buildEntriesFromSchedules(bulkSchedule.schedules ?? [], weekStart),
             bulkScheduleUuid: bulkSchedule.uuid,
             saveStatus: bulkSchedule.status === BulkScheduleStatus.PUBLISHED ? 'published' : 'draft',
           }
@@ -570,7 +582,7 @@ export function BulkScheduleScreen() {
               ? {
                 ...week,
                 saveStatus: 'published',
-                entries: buildEntriesFromSchedules(bulkSchedule.schedules, weekStart),
+                entries: buildEntriesFromSchedules(bulkSchedule.schedules ?? [], weekStart),
               }
               : week,
           ),
@@ -586,6 +598,48 @@ export function BulkScheduleScreen() {
     });
   };
 
+  // Auto-generating from an already-open, still-empty week: this card may
+  // not have a bulk schedule yet at all (a brand new, never-saved week), so
+  // one is created first if needed before starting the run — same two-step
+  // flow BulkSchedulesTab runs right after creating a new week from scratch.
+  const autoSchedulerMutation = useMutation({
+    mutationFn: async ({
+      week,
+      bulkScheduleUuid,
+      templateUuid,
+    }: {
+      week: WorkWeek;
+      bulkScheduleUuid: string | null;
+      templateUuid: string;
+    }) => {
+      const uuid = bulkScheduleUuid ?? (await scheduleApi.bulkScheduleCreate(week.week_number)).uuid;
+      await scheduleApi.startAutoScheduler(uuid, templateUuid);
+      return uuid;
+    },
+  });
+
+  const handleConfirmAutoGenerate = (templateUuid: string) => {
+    const weekIndex = activeWeekIndex;
+    const week = weeks[weekIndex];
+    setAutoSchedulerError(undefined);
+    autoSchedulerMutation.mutate(
+      { week: week.week, bulkScheduleUuid: week.bulkScheduleUuid, templateUuid },
+      {
+        onSuccess: (bulkScheduleUuid) => {
+          setWeeks((prev) =>
+            prev.map((card, index) => (index === weekIndex ? { ...card, bulkScheduleUuid } : card)),
+          );
+          queryClient.invalidateQueries({ queryKey: ['bulk-schedules'] });
+          setIsAutoGenerateModalOpen(false);
+          setAutoSchedulerStartedWeekNumber(week.week.week_number);
+        },
+        onError: (error) => setAutoSchedulerError(getApiErrorMessage(error, 'Failed to start auto scheduler.')),
+      },
+    );
+  };
+
+  const canAutoGenerate = can(Resources.SCHEDULE, 'add');
+
   return (
     <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -598,6 +652,18 @@ export function BulkScheduleScreen() {
             {isEditing ? "Update this week's roster" : 'Add weekly rosters'}
           </Text>
         </View>
+        {!isLoading && !loadError && activeWeek && activeWeek.entries.length === 0 && canAutoGenerate ? (
+          <ActionMenu
+            trigger={<MaterialIcons name="more-vert" size={22} color={Colors.onSurface} />}
+            items={[
+              {
+                label: 'Auto Generate',
+                icon: 'auto-awesome',
+                onPress: () => setIsAutoGenerateModalOpen(true),
+              },
+            ]}
+          />
+        ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -607,6 +673,19 @@ export function BulkScheduleScreen() {
           <Text style={styles.errorText}>{loadError}</Text>
         ) : (
           <>
+            {autoSchedulerStartedWeekNumber !== null ? (
+              <View style={styles.startedBanner}>
+                <MaterialIcons name="check-circle" size={20} color={Colors.onSecondaryContainer} />
+                <Text style={styles.startedBannerText}>
+                  Auto-scheduler has been started for Week {autoSchedulerStartedWeekNumber}. We'll let you know
+                  when it finishes.
+                </Text>
+                <Pressable onPress={() => setAutoSchedulerStartedWeekNumber(null)} hitSlop={8}>
+                  <MaterialIcons name="close" size={18} color={Colors.onSecondaryContainer} />
+                </Pressable>
+              </View>
+            ) : null}
+
             {weeks.map((week, index) =>
               index === activeWeekIndex ? (
                 <View key={`${week.week.week_year}-${week.week.week_number}`} style={styles.activeWeekWrapper}>
@@ -784,6 +863,15 @@ export function BulkScheduleScreen() {
         </View>
       </Modal>
 
+      <AutoSchedulerModal
+        visible={isAutoGenerateModalOpen}
+        weekNumber={activeWeek?.week.week_number}
+        onCancel={() => setIsAutoGenerateModalOpen(false)}
+        onConfirm={handleConfirmAutoGenerate}
+        isSubmitting={autoSchedulerMutation.isPending}
+        error={autoSchedulerError}
+      />
+
       {!isLoading && !loadError ? (
         <View style={styles.bottomBar}>
           <View style={styles.bottomBarStatusRow}>
@@ -827,6 +915,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceContainerLowest,
   },
   headerText: {
+    flex: 1,
     gap: 2,
   },
   headerTitle: {
@@ -946,6 +1035,19 @@ const styles = StyleSheet.create({
   errorText: {
     ...Typography.bodyMd,
     color: Colors.error,
+  },
+  startedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.unit * 2,
+    padding: Spacing.cardPadding,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.secondaryContainer,
+  },
+  startedBannerText: {
+    ...Typography.bodyMd,
+    color: Colors.onSecondaryContainer,
+    flex: 1,
   },
   overlay: {
     flex: 1,

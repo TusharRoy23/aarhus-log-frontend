@@ -16,13 +16,6 @@ export interface BulkScheduleListSectionProps {
   onSelect?: (bulkSchedule: BulkSchedule) => void;
 }
 
-function countScheduledEmployees(bulkSchedule: BulkSchedule): number {
-  // Open shifts (no employee assigned) don't count toward anyone.
-  return new Set(
-    bulkSchedule.schedules.filter((schedule) => schedule.employee).map((schedule) => schedule.employee!.uuid),
-  ).size;
-}
-
 export function BulkScheduleListSection({ bulkSchedules, onSelect }: BulkScheduleListSectionProps) {
   if (bulkSchedules.length === 0) {
     return (
@@ -56,7 +49,7 @@ export function BulkScheduleListSection({ bulkSchedules, onSelect }: BulkSchedul
               </View>
               <View style={styles.itemMetaRow}>
                 <Text style={styles.itemMeta}>
-                  {Math.round(bulkSchedule.total_hours)} hrs • {countScheduledEmployees(bulkSchedule)} employees
+                  {Math.round(bulkSchedule.total_hours)} hrs • {bulkSchedule.assigned_employee_count ?? 0} employees
                 </Text>
                 {onSelect ? <MaterialIcons name="chevron-right" size={20} color={Colors.onSurfaceVariant} /> : null}
               </View>

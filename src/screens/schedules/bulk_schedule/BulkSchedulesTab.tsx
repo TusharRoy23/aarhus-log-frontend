@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ import { Resources } from '../../../lib/api/permission';
 import { usePermissionCheck } from '../../../store/slices/permissions-slice';
 import { formatWeekLabel } from '../schedule-format';
 import { BulkScheduleListSection } from './BulkScheduleListSection';
+import { AutoSchedulerModal } from './AutoSchedulerModal';
 
 // The "Bulk Schedules" tab's content on Manage Schedules — owns its own
 // query, its own create button, and its own list. Mounted only while this
@@ -75,7 +76,8 @@ export function BulkSchedulesTab() {
   });
 
   const autoSchedulerMutation = useMutation({
-    mutationFn: (bulkScheduleUuid: string) => scheduleApi.startAutoScheduler(bulkScheduleUuid),
+    mutationFn: ({ bulkScheduleUuid, templateUuid }: { bulkScheduleUuid: string; templateUuid: string }) =>
+      scheduleApi.startAutoScheduler(bulkScheduleUuid, templateUuid),
   });
 
   const goToPendingWeek = () => {
@@ -85,16 +87,20 @@ export function BulkSchedulesTab() {
     router.push({ pathname: '/bulk-schedule', params: { week_number: week.week_number } });
   };
 
-  const handleStartAutoScheduler = () => {
+  const handleStartAutoScheduler = (templateUuid: string) => {
     if (!pendingAutoScheduler) return;
     const { week, bulkScheduleUuid } = pendingAutoScheduler;
-    autoSchedulerMutation.mutate(bulkScheduleUuid, {
-      onSuccess: () => {
-        setPendingAutoScheduler(null);
-        setAutoSchedulerStartedWeek(week);
+    setAutoSchedulerError(undefined);
+    autoSchedulerMutation.mutate(
+      { bulkScheduleUuid, templateUuid },
+      {
+        onSuccess: () => {
+          setPendingAutoScheduler(null);
+          setAutoSchedulerStartedWeek(week);
+        },
+        onError: (error) => setAutoSchedulerError(getApiErrorMessage(error, 'Failed to start auto scheduler.')),
       },
-      onError: (error) => setAutoSchedulerError(getApiErrorMessage(error, 'Failed to start auto scheduler.')),
-    });
+    );
   };
 
   const canCreate = can(Resources.SCHEDULE, 'add');
@@ -116,7 +122,7 @@ export function BulkSchedulesTab() {
                 <ActivityIndicator color={Colors.primary} />
               ) : (
                 <>
-                  <Text style={styles.createButtonLabel}>Create Bulk Schedule</Text>
+                  <Text style={styles.createButtonLabel}>Auto Generate Schedule</Text>
                   <MaterialIcons name="calendar-today" size={20} color={Colors.primary} />
                 </>
               )}
@@ -165,33 +171,16 @@ export function BulkSchedulesTab() {
         />
       )}
 
-      <Modal visible={!!pendingAutoScheduler} transparent animationType="fade">
-        <View style={styles.overlay}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>Start Auto Scheduler?</Text>
-            <Text style={styles.sheetMessage}>
-              Week {pendingAutoScheduler?.week.week_number} has been created. Do you want to start the auto
-              scheduler for it now?
-            </Text>
-            {autoSchedulerError ? <Text style={styles.errorText}>{autoSchedulerError}</Text> : null}
-            <View style={styles.sheetFooter}>
-              <Button
-                label="Not Now"
-                variant="secondary"
-                onPress={goToPendingWeek}
-                disabled={autoSchedulerMutation.isPending}
-                style={styles.sheetButton}
-              />
-              <Button
-                label="Start"
-                onPress={handleStartAutoScheduler}
-                loading={autoSchedulerMutation.isPending}
-                style={styles.sheetButton}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <AutoSchedulerModal
+        visible={!!pendingAutoScheduler}
+        weekNumber={pendingAutoScheduler?.week.week_number}
+        message={`Week ${pendingAutoScheduler?.week.week_number} has been created. Do you want to start the auto scheduler for it now?`}
+        onCancel={goToPendingWeek}
+        onConfirm={handleStartAutoScheduler}
+        isSubmitting={autoSchedulerMutation.isPending}
+        error={autoSchedulerError}
+        cancelLabel="Not Now"
+      />
     </>
   );
 }
@@ -222,35 +211,6 @@ const styles = StyleSheet.create({
   errorText: {
     ...Typography.bodyMd,
     color: Colors.error,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(11,28,48,0.4)',
-  },
-  sheet: {
-    width: '85%',
-    maxWidth: 360,
-    backgroundColor: Colors.surfaceContainerLowest,
-    borderRadius: Radius.lg,
-    padding: Spacing.cardPadding,
-    gap: Spacing.gutter,
-  },
-  sheetTitle: {
-    ...Typography.titleMd,
-    color: Colors.onSurface,
-  },
-  sheetMessage: {
-    ...Typography.bodyMd,
-    color: Colors.onSurfaceVariant,
-  },
-  sheetFooter: {
-    flexDirection: 'row',
-    gap: Spacing.gutter,
-  },
-  sheetButton: {
-    flex: 1,
   },
   startedBanner: {
     flexDirection: 'row',

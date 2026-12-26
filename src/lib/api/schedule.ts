@@ -187,7 +187,8 @@ export type BulkSchedule = {
     week_year: number;
     total_hours: number;
     status: BulkScheduleStatus;
-    schedules: Schedule[];
+    schedules?: Schedule[];
+    assigned_employee_count?: number;
 }
 
 export type ShiftPlanPayload = {
@@ -424,8 +425,8 @@ export const scheduleApi = {
         const response = await baseApi.post<Schedule>(apiPath(`${SCHEDULES_PATH}${scheduleUuid}/give-away/`));
         return response.data;
     },
-    startAutoScheduler: async (bulk_schedule_uuid: string): Promise<ScheduleRun> => {
-        const response = await baseApi.post<ScheduleRun>(apiPath(`${BULK_SCHEDULES_PATH}${bulk_schedule_uuid}/auto-generate/`));
+    startAutoScheduler: async (bulk_schedule_uuid: string, template_uuid: string): Promise<ScheduleRun> => {
+        const response = await baseApi.post<ScheduleRun>(apiPath(`${BULK_SCHEDULES_PATH}${bulk_schedule_uuid}/auto-generate/`), { template_uuid });
         return response.data;
     },
     getScheduleTemplates: async (): Promise<PaginatedResponse<ScheduleTemplate>> => {

@@ -130,7 +130,7 @@ export function resolveBulkScheduleWeek(bulkSchedule: BulkSchedule, workWeeks: W
     (week) => week.week_number === bulkSchedule.week_number && week.week_year === bulkSchedule.week_year,
   );
   if (fromServerList) return fromServerList;
-  const firstSchedule = bulkSchedule.schedules[0];
+  const firstSchedule = bulkSchedule.schedules?.[0];
   if (!firstSchedule) return undefined;
   const weekStart = mondayOf(new Date(firstSchedule.start_time));
   return {

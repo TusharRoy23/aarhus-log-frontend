@@ -119,7 +119,7 @@ export function BulkScheduleViewScreen() {
             <Text style={styles.emptyStateSubtitle}>{loadError}</Text>
           </View>
         ) : bulkSchedule && resolvedWeek ? (
-          <PublishedScheduleBoard week={resolvedWeek} schedules={bulkSchedule.schedules} />
+          <PublishedScheduleBoard week={resolvedWeek} schedules={bulkSchedule.schedules ?? []} />
         ) : null}
       </View>
     </SafeAreaView>
